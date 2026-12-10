@@ -1,0 +1,21 @@
+{
+  "name": "mobilebank-appium-wdio",
+  "version": "1.0.0",
+  "description": "Appium + WebdriverIO E2E Mobile Automation Suite (Android UiAutomator2 & iOS XCUITest)",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:android": "wdio run ./config/wdio.android.conf.ts",
+    "test:ios": "wdio run ./config/wdio.ios.conf.ts",
+    "test:mobileweb": "wdio run ./config/wdio.mobileweb.conf.ts"
+  },
+  "devDependencies": {
+    "@wdio/appium-service": "^9.12.0",
+    "@wdio/cli": "^9.12.0",
+    "@wdio/local-runner": "^9.12.0",
+    "@wdio/mocha-framework": "^9.12.0",
+    "@wdio/spec-reporter": "^9.12.0",
+    "@wdio/types": "^9.12.0",
+    "typescript": "^5.8.2"
+  }
+}

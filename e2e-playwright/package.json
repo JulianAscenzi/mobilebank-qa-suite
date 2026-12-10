@@ -1,0 +1,15 @@
+{
+  "name": "mobilebank-playwright-e2e",
+  "version": "1.0.0",
+  "description": "Playwright Mobile-Viewport E2E Suite (Pixel 7 & iPhone 14 emulation)",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:pixel7": "playwright test --project=\"Pixel 7\"",
+    "test:iphone14": "playwright test --project=\"iPhone 14\""
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.0",
+    "typescript": "^5.8.2"
+  }
+}
