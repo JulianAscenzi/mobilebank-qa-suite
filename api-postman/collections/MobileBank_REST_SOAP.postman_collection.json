@@ -1,0 +1,645 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-2026-4c00-9911-mobilebank0001",
+    "name": "MobileBank REST & SOAP QA Suite",
+    "description": "Parameterized REST (JWT + Ajv JSON Schema + BOLA + Idempotency) and SOAP XML/WSDL contract assertions for MobileBank QA Suite.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const cid = 'newman-' + Date.now() + '-' + Math.floor(Math.random() * 10000);",
+          "pm.environment.set('correlationId', cid);"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response includes X-Correlation-ID header', function () {",
+          "    pm.response.to.have.header('X-Correlation-ID');",
+          "});",
+          "pm.test('SLA: response time is below 2500ms', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2500);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Authentication (REST + JWT)",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Service status is UP', () => pm.expect(body.status).to.eql('UP'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/health", "host": ["{{baseUrl}}"], "path": ["api", "v1", "health"] }
+          }
+        },
+        {
+          "name": "Login with Password (Valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const Ajv = require('ajv');",
+                  "const ajv = new Ajv();",
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['token', 'tokenType', 'expiresInSeconds', 'username', 'authMethod'],",
+                  "  properties: {",
+                  "    token: { type: 'string', minLength: 20 },",
+                  "    tokenType: { type: 'string', enum: ['Bearer'] },",
+                  "    expiresInSeconds: { type: 'integer' },",
+                  "    username: { type: 'string' },",
+                  "    authMethod: { type: 'string', enum: ['PASSWORD'] }",
+                  "  }",
+                  "};",
+                  "const json = pm.response.json();",
+                  "pm.test('Matches AuthResponse JSON Schema (Ajv)', () => pm.expect(ajv.validate(schema, json)).to.be.true);",
+                  "pm.test('JWT has 3 dot-separated segments', () => pm.expect(json.token).to.match(/^[A-Za-z0-9-_]+\\.[A-Za-z0-9-_]+\\.[A-Za-z0-9-_]+$/));",
+                  "pm.environment.set('jwtToken', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Biometric Login (Valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('authMethod is BIOMETRIC', () => pm.expect(json.authMethod).to.eql('BIOMETRIC'));",
+                  "pm.environment.set('jwtToken', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"biometricToken\": \"{{biometricToken}}\",\n  \"deviceId\": \"newman-ios-device\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/biometric", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "biometric"] }
+          }
+        },
+        {
+          "name": "Biometric Login (Locked Account - BUG-003 Guard)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 423 Locked for locked account', () => pm.response.to.have.status(423));",
+                  "const json = pm.response.json();",
+                  "pm.test('Returns ERR_ACCOUNT_LOCKED', () => pm.expect(json.errorCode).to.eql('ERR_ACCOUNT_LOCKED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"qa_locked\",\n  \"biometricToken\": \"bio-token-locked-004\",\n  \"deviceId\": \"newman-android-device\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/biometric", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "biometric"] }
+          }
+        },
+        {
+          "name": "Login with Invalid Password (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Error code is ERR_INVALID_CREDENTIALS', () => pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_CREDENTIALS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"WrongPassword!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Accounts & Balances (REST)",
+      "item": [
+        {
+          "name": "List Accounts (JWT Protected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const accounts = pm.response.json();",
+                  "pm.test('Returns non-empty accounts array', () => pm.expect(accounts).to.be.an('array').that.is.not.empty);",
+                  "const Ajv = require('ajv');",
+                  "const ajv = new Ajv();",
+                  "const schema = {",
+                  "  type: 'array',",
+                  "  items: {",
+                  "    type: 'object',",
+                  "    required: ['accountNumber', 'accountType', 'currency', 'balance', 'dailyTransferLimit', 'status'],",
+                  "    properties: {",
+                  "      accountNumber: { type: 'string' },",
+                  "      currency: { type: 'string', pattern: '^[A-Z]{3}$' },",
+                  "      balance: { type: 'number' }",
+                  "    }",
+                  "  }",
+                  "};",
+                  "pm.test('Matches AccountSummary[] JSON Schema (Ajv)', () => pm.expect(ajv.validate(schema, accounts)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/accounts", "host": ["{{baseUrl}}"], "path": ["api", "v1", "accounts"] }
+          }
+        },
+        {
+          "name": "Get Account Balance (Stored Procedure)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const Ajv = require('ajv');",
+                  "const ajv = new Ajv();",
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['accountNumber', 'currency', 'balance', 'dailyTransferLimit', 'usedToday', 'remainingDailyLimit', 'status'],",
+                  "  properties: {",
+                  "    accountNumber: { type: 'string' },",
+                  "    currency: { type: 'string', enum: ['USD'] },",
+                  "    balance: { type: 'number', minimum: 0 },",
+                  "    remainingDailyLimit: { type: 'number', minimum: 0 }",
+                  "  }",
+                  "};",
+                  "pm.test('Matches BalanceResponse JSON Schema (Ajv)', () => pm.expect(ajv.validate(schema, json)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{fromAccount}}/balance",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{fromAccount}}", "balance"]
+            }
+          }
+        },
+        {
+          "name": "Get Balance without JWT (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Error code is ERR_MISSING_JWT', () => pm.expect(pm.response.json().errorCode).to.eql('ERR_MISSING_JWT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{fromAccount}}/balance",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{fromAccount}}", "balance"]
+            }
+          }
+        },
+        {
+          "name": "Login Secondary User for BOLA Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('secondaryJwt', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"qa_secondary\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Security BOLA/IDOR: Secondary User Cannot Read Primary Account (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404 Not Found blocks horizontal access', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code is ERR_ACCOUNT_NOT_FOUND', () => pm.expect(pm.response.json().errorCode).to.eql('ERR_ACCOUNT_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{secondaryJwt}}" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{fromAccount}}/balance",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{fromAccount}}", "balance"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Transfers & Boundaries (REST)",
+      "item": [
+        {
+          "name": "Execute Valid Transfer with Idempotency-Key (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('lastIdempotencyKey', 'idem-' + Date.now() + '-' + Math.floor(Math.random() * 10000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Transfer status is COMPLETED', () => pm.expect(json.status).to.eql('COMPLETED'));",
+                  "pm.test('Correlation ID echoed in receipt', () => pm.expect(json.correlationId).to.eql(pm.environment.get('correlationId')));",
+                  "pm.environment.set('lastTxId', json.transactionId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" },
+              { "key": "Idempotency-Key", "value": "{{lastIdempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountNumber\": \"{{fromAccount}}\",\n  \"toAccountNumber\": \"{{toAccount}}\",\n  \"amount\": 25.00,\n  \"reference\": \"Newman API Transfer\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/transfers", "host": ["{{baseUrl}}"], "path": ["api", "v1", "transfers"] }
+          }
+        },
+        {
+          "name": "Idempotent Transfer Retry Returns Same TransactionId (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created on idempotent replay', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Returns identical transactionId without double debit', () => pm.expect(json.transactionId).to.eql(pm.environment.get('lastTxId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" },
+              { "key": "Idempotency-Key", "value": "{{lastIdempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountNumber\": \"{{fromAccount}}\",\n  \"toAccountNumber\": \"{{toAccount}}\",\n  \"amount\": 25.00,\n  \"reference\": \"Newman API Transfer\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/transfers", "host": ["{{baseUrl}}"], "path": ["api", "v1", "transfers"] }
+          }
+        },
+        {
+          "name": "Boundary: Zero Amount Transfer (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns validation error code', () => pm.expect(pm.response.json().errorCode).to.be.oneOf(['ERR_VALIDATION', 'ERR_INVALID_AMOUNT']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountNumber\": \"{{fromAccount}}\",\n  \"toAccountNumber\": \"{{toAccount}}\",\n  \"amount\": 0.00,\n  \"reference\": \"Zero boundary\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/transfers", "host": ["{{baseUrl}}"], "path": ["api", "v1", "transfers"] }
+          }
+        },
+        {
+          "name": "Boundary: Daily Limit Exceeded (422 - BUG-001 Guard)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+                  "pm.test('Returns ERR_DAILY_LIMIT_EXCEEDED', () => pm.expect(pm.response.json().errorCode).to.eql('ERR_DAILY_LIMIT_EXCEEDED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountNumber\": \"{{fromAccount}}\",\n  \"toAccountNumber\": \"{{toAccount}}\",\n  \"amount\": 2500.00,\n  \"reference\": \"Exceeds 2000 daily limit\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/transfers", "host": ["{{baseUrl}}"], "path": ["api", "v1", "transfers"] }
+          }
+        },
+        {
+          "name": "Negative: Insufficient Funds (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+                  "pm.test('Returns ERR_INSUFFICIENT_FUNDS', () => pm.expect(pm.response.json().errorCode).to.eql('ERR_INSUFFICIENT_FUNDS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountNumber\": \"{{fromAccount}}\",\n  \"toAccountNumber\": \"{{toAccount}}\",\n  \"amount\": 99999.00,\n  \"reference\": \"Insufficient funds check\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/transfers", "host": ["{{baseUrl}}"], "path": ["api", "v1", "transfers"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Interbank Validation (SOAP XML)",
+      "item": [
+        {
+          "name": "SOAP WSDL Contract Available",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns AccountValidationService WSDL', () => pm.expect(pm.response.text()).to.include('AccountValidationService'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": { "raw": "{{baseUrl}}/ws/accounts.wsdl", "host": ["{{baseUrl}}"], "path": ["ws", "accounts.wsdl"] }
+          }
+        },
+        {
+          "name": "SOAP ValidateAccount (Valid Contract - BUG-002 Guard)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK with XML Content-Type', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/xml');",
+                  "});",
+                  "const body = pm.response.text();",
+                  "const validMatch = body.match(/<acc:valid>([^<]+)<\\/acc:valid>/);",
+                  "const statusMatch = body.match(/<acc:status>([^<]+)<\\/acc:status>/);",
+                  "const currencyMatch = body.match(/<acc:currency>([^<]+)<\\/acc:currency>/);",
+                  "pm.test('Account is valid and ACTIVE', function () {",
+                  "    pm.expect(validMatch && validMatch[1]).to.eql('true');",
+                  "    pm.expect(statusMatch && statusMatch[1]).to.eql('ACTIVE');",
+                  "});",
+                  "pm.test('ISO-4217 uppercase currency contract [A-Z]{3}', function () {",
+                  "    const currency = currencyMatch ? currencyMatch[1] : '';",
+                  "    pm.expect(currency).to.match(/^[A-Z]{3}$/);",
+                  "    pm.expect(currency).to.eql('USD');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+              { "key": "SOAPAction", "value": "ValidateAccount" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:acc=\"http://mobilebank.com/ws/accounts\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <acc:ValidateAccountRequest>\n         <acc:accountNumber>{{fromAccount}}</acc:accountNumber>\n      </acc:ValidateAccountRequest>\n   </soapenv:Body>\n</soapenv:Envelope>"
+            },
+            "url": { "raw": "{{baseUrl}}/ws/accounts", "host": ["{{baseUrl}}"], "path": ["ws", "accounts"] }
+          }
+        },
+        {
+          "name": "SOAP GetClearingStatus (Valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.text();",
+                  "const netMatch = body.match(/<acc:clearingNetwork>([^<]+)<\\/acc:clearingNetwork>/);",
+                  "const eligMatch = body.match(/<acc:eligible>([^<]+)<\\/acc:eligible>/);",
+                  "pm.test('Clearing network is ACH-INSTANT and eligible', function () {",
+                  "    pm.expect(netMatch && netMatch[1]).to.eql('ACH-INSTANT');",
+                  "    pm.expect(eligMatch && eligMatch[1]).to.eql('true');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+              { "key": "SOAPAction", "value": "GetClearingStatus" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:acc=\"http://mobilebank.com/ws/accounts\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <acc:GetClearingStatusRequest>\n         <acc:accountNumber>{{toAccount}}</acc:accountNumber>\n      </acc:GetClearingStatusRequest>\n   </soapenv:Body>\n</soapenv:Envelope>"
+            },
+            "url": { "raw": "{{baseUrl}}/ws/accounts", "host": ["{{baseUrl}}"], "path": ["ws", "accounts"] }
+          }
+        },
+        {
+          "name": "SOAP ValidateAccount (Unknown Account Fault)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 500 SOAP Fault', () => pm.response.to.have.status(500));",
+                  "const body = pm.response.text();",
+                  "const codeMatch = body.match(/<faultcode>([^<]+)<\\/faultcode>/);",
+                  "const strMatch = body.match(/<faultstring>([^<]+)<\\/faultstring>/);",
+                  "pm.test('Faultcode is soap:Server', () => pm.expect(codeMatch && codeMatch[1]).to.eql('soap:Server'));",
+                  "pm.test('Faultstring mentions Account not found', () => pm.expect(strMatch && strMatch[1]).to.include('Account not found'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+              { "key": "SOAPAction", "value": "ValidateAccount" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:acc=\"http://mobilebank.com/ws/accounts\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <acc:ValidateAccountRequest>\n         <acc:accountNumber>MB-9999-9999</acc:accountNumber>\n      </acc:ValidateAccountRequest>\n   </soapenv:Body>\n</soapenv:Envelope>"
+            },
+            "url": { "raw": "{{baseUrl}}/ws/accounts", "host": ["{{baseUrl}}"], "path": ["ws", "accounts"] }
+          }
+        }
+      ]
+    }
+  ]
+}
