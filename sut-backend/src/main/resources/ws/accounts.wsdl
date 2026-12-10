@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                  xmlns:tns="http://mobilebank.com/ws/accounts"
+                  targetNamespace="http://mobilebank.com/ws/accounts">
+
+    <wsdl:types>
+        <xs:schema>
+            <xs:import namespace="http://mobilebank.com/ws/accounts" schemaLocation="accounts.xsd"/>
+        </xs:schema>
+    </wsdl:types>
+
+    <wsdl:message name="ValidateAccountInput">
+        <wsdl:part name="parameters" element="tns:ValidateAccountRequest"/>
+    </wsdl:message>
+    <wsdl:message name="ValidateAccountOutput">
+        <wsdl:part name="parameters" element="tns:ValidateAccountResponse"/>
+    </wsdl:message>
+    <wsdl:message name="GetClearingStatusInput">
+        <wsdl:part name="parameters" element="tns:GetClearingStatusRequest"/>
+    </wsdl:message>
+    <wsdl:message name="GetClearingStatusOutput">
+        <wsdl:part name="parameters" element="tns:GetClearingStatusResponse"/>
+    </wsdl:message>
+
+    <wsdl:portType name="AccountValidationPortType">
+        <wsdl:operation name="ValidateAccount">
+            <wsdl:input message="tns:ValidateAccountInput"/>
+            <wsdl:output message="tns:ValidateAccountOutput"/>
+        </wsdl:operation>
+        <wsdl:operation name="GetClearingStatus">
+            <wsdl:input message="tns:GetClearingStatusInput"/>
+            <wsdl:output message="tns:GetClearingStatusOutput"/>
+        </wsdl:operation>
+    </wsdl:portType>
+
+    <wsdl:binding name="AccountValidationSoapBinding" type="tns:AccountValidationPortType">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <wsdl:operation name="ValidateAccount">
+            <soap:operation soapAction="ValidateAccount"/>
+            <wsdl:input><soap:body use="literal"/></wsdl:input>
+            <wsdl:output><soap:body use="literal"/></wsdl:output>
+        </wsdl:operation>
+        <wsdl:operation name="GetClearingStatus">
+            <soap:operation soapAction="GetClearingStatus"/>
+            <wsdl:input><soap:body use="literal"/></wsdl:input>
+            <wsdl:output><soap:body use="literal"/></wsdl:output>
+        </wsdl:operation>
+    </wsdl:binding>
+
+    <wsdl:service name="AccountValidationService">
+        <wsdl:port name="AccountValidationPort" binding="tns:AccountValidationSoapBinding">
+            <soap:address location="http://localhost:8080/ws/accounts"/>
+        </wsdl:port>
+    </wsdl:service>
+</wsdl:definitions>

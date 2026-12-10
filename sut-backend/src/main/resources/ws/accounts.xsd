@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://mobilebank.com/ws/accounts"
+           xmlns:tns="http://mobilebank.com/ws/accounts"
+           elementFormDefault="qualified">
+
+    <xs:simpleType name="CurrencyCodeType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[A-Z]{3}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="NonEmptyAccountNumber">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="3"/>
+            <xs:maxLength value="32"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:element name="ValidateAccountRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="accountNumber" type="tns:NonEmptyAccountNumber"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="ValidateAccountResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="accountNumber" type="tns:NonEmptyAccountNumber"/>
+                <xs:element name="valid" type="xs:boolean"/>
+                <xs:element name="status" type="xs:string"/>
+                <xs:element name="currency" type="tns:CurrencyCodeType"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="GetClearingStatusRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="accountNumber" type="tns:NonEmptyAccountNumber"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="GetClearingStatusResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="accountNumber" type="tns:NonEmptyAccountNumber"/>
+                <xs:element name="clearingNetwork" type="xs:string"/>
+                <xs:element name="eligible" type="xs:boolean"/>
+                <xs:element name="currency" type="tns:CurrencyCodeType"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

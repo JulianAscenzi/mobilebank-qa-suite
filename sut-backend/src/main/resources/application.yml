@@ -1,0 +1,28 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: mobilebank-sut
+  datasource:
+    url: ${DB_URL:jdbc:sqlserver://localhost:1433;databaseName=MobileBankQA;encrypt=true;trustServerCertificate=true}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:MobileBank_Qa2026!}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 10000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+mobilebank:
+  jwt:
+    secret: ${JWT_SECRET:MobileBankQaSuiteSuperSecretSigningKey2026ForHs256!}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
+  qa:
+    seeded-bugs: ${QA_SEEDED_BUGS:false}
+    log-file: ${LOG_FILE_PATH:logs/mobilebank-api.log}

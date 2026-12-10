@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>MobileBank QA</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="phone-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>MobileBank</span>
+      </div>
+      <span class="env-pill" id="env-status" data-testid="env-status">QA SUT</span>
+    </header>
+
+    <main id="login-view" class="view" data-testid="login-view">
+      <div class="hero">
+        <h1>Welcome back</h1>
+        <p>Sign in with your credentials or biometric passkey.</p>
+      </div>
+
+      <div id="auth-error" class="alert alert-error hidden" data-testid="auth-error"></div>
+
+      <form id="login-form" class="card form-stack">
+        <label>
+          <span>Username</span>
+          <input id="username" data-testid="input-username" type="text" placeholder="qa_primary" value="qa_primary" required />
+        </label>
+        <label>
+          <span>Password</span>
+          <input id="password" data-testid="input-password" type="password" placeholder="••••••••" required />
+        </label>
+        <button type="submit" class="btn btn-primary" data-testid="btn-login">Sign In</button>
+      </form>
+
+      <div class="divider"><span>or</span></div>
+
+      <button id="btn-biometric-open" type="button" class="btn btn-biometric" data-testid="btn-biometric-open">
+        Login with Biometrics (Face ID / Fingerprint)
+      </button>
+    </main>
+
+    <main id="dashboard-view" class="view hidden" data-testid="dashboard-view">
+      <div class="top-bar">
+        <div>
+          <p class="muted-label">Signed in as</p>
+          <h2 id="welcome-user" data-testid="welcome-user">User</h2>
+        </div>
+        <div class="top-actions">
+          <span id="auth-method-badge" class="badge" data-testid="auth-method-badge">PASSWORD</span>
+          <button id="btn-logout" type="button" class="btn-link" data-testid="btn-logout">Logout</button>
+        </div>
+      </div>
+
+      <section class="card balance-card" data-testid="balance-card">
+        <div class="card-row">
+          <span class="muted-label" id="active-account-label" data-testid="active-account-number">MB-1001-0001</span>
+          <div class="icon-actions">
+            <button id="btn-toggle-mask" type="button" class="chip-btn" data-testid="btn-toggle-mask">Hide</button>
+            <button id="btn-refresh-balance" type="button" class="chip-btn" data-testid="btn-refresh-balance">Refresh</button>
+          </div>
+        </div>
+        <div class="balance-amount" id="account-balance" data-testid="account-balance">$0.00</div>
+        <div class="limit-row">
+          <span>Remaining daily limit:</span>
+          <strong id="remaining-limit" data-testid="remaining-limit">$0.00</strong>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Transfer Funds</h3>
+        <div id="transfer-error" class="alert alert-error hidden" data-testid="transfer-error"></div>
+        <div id="transfer-receipt" class="alert alert-success hidden" data-testid="transfer-receipt"></div>
+
+        <form id="transfer-form" class="form-stack">
+          <label>
+            <span>From Account</span>
+            <select id="from-account" data-testid="select-from-account"></select>
+          </label>
+          <label>
+            <span>Destination Account</span>
+            <input id="to-account" data-testid="input-to-account" type="text" placeholder="MB-2001-0001" value="MB-2001-0001" required />
+          </label>
+          <label>
+            <span>Amount (USD)</span>
+            <input id="transfer-amount" data-testid="input-amount" type="number" step="0.01" placeholder="25.00" required />
+          </label>
+          <label>
+            <span>Reference</span>
+            <input id="transfer-reference" data-testid="input-reference" type="text" placeholder="Rent / QA transfer" />
+          </label>
+          <button type="submit" class="btn btn-primary" data-testid="btn-submit-transfer">Send Transfer</button>
+        </form>
+      </section>
+    </main>
+
+    <div id="biometric-modal" class="modal hidden" data-testid="biometric-modal">
+      <div class="modal-sheet">
+        <div class="sensor-ring">BIO</div>
+        <h3>Biometric Verification</h3>
+        <p>Simulating hardware Touch ID / Face ID prompt for <strong id="bio-target-user">qa_primary</strong>.</p>
+        <div class="modal-actions">
+          <button id="btn-biometric-confirm" type="button" class="btn btn-primary" data-testid="btn-biometric-confirm">
+            Simulate Valid Biometric
+          </button>
+          <button id="btn-biometric-fail" type="button" class="btn btn-danger" data-testid="btn-biometric-fail">
+            Simulate Failed Biometric
+          </button>
+          <button id="btn-biometric-cancel" type="button" class="btn btn-secondary" data-testid="btn-biometric-cancel">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
