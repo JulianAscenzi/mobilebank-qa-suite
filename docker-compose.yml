@@ -1,0 +1,35 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: mobilebank-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "MobileBank_Qa2026!"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'MobileBank_Qa2026!' -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    volumes:
+      - ./db-sqlserver:/docker-entrypoint-initdb.d:ro
+
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: mobilebank-sqlserver-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./db-sqlserver:/scripts:ro
+    entrypoint: >
+      /bin/bash -c "
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P 'MobileBank_Qa2026!' -C -i /scripts/01_schema.sql &&
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P 'MobileBank_Qa2026!' -C -i /scripts/02_stored_procedures.sql &&
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P 'MobileBank_Qa2026!' -C -i /scripts/03_seed_data.sql &&
+        echo 'SQL Server MobileBankQA initialized successfully'
+      "
+    restart: "no"

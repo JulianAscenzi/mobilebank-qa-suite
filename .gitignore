@@ -1,0 +1,32 @@
+# Java / Maven
+sut-backend/target/
+*.jar
+*.class
+
+# Node / Playwright / WebdriverIO
+node_modules/
+e2e-playwright/playwright-report/
+e2e-playwright/test-results/
+mobile-appium-wdio/allure-results/
+mobile-appium-wdio/logs/
+
+# Environment & local secrets
+.env
+*.local
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Runtime logs & generated CI reports (keep curated screenshots & .gitkeep)
+logs/*.log
+sut-backend/logs/
+!logs/.gitkeep
+evidence/newman/
+evidence/playwright/html-report/
+evidence/playwright/junit-results.xml
+evidence/logs/
+evidence/sql/
+!evidence/.gitkeep
