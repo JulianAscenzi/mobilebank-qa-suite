@@ -4,6 +4,8 @@
 
 **MobileBank QA Suite** is an end-to-end Quality Assurance & Test Automation portfolio project built around a runnable simulated banking System Under Test (**Spring Boot 3 + Java 21 + SQL Server 2022 + Mobile-first Web UI**).
 
+![MobileBank QA Suite demo (10s): Pixel 7 & iPhone 14 Playwright E2E flows](evidence/mobilebank-demo.gif)
+
 It demonstrates multi-layer testing across **Mobile E2E (Appium + WebdriverIO & Playwright)**, **REST & SOAP APIs (Postman / Newman + MockMvc)**, **Java Unit & Integration Testing (JUnit 5, Mockito, Testcontainers)**, **SQL Server Stored Procedure Validation**, **Structured Server Log Diagnostics**, and **Traceable Defect Management**.
 
 ---
